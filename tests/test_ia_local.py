@@ -11,8 +11,8 @@ from lay_core import ia_local
     "ram,vram,esperado",
     [
         (4, 0, {"qwen2.5:1.5b"}),
-        (8, 0, {"qwen2.5:3b"}),
-        (8, 6, {"qwen2.5:3b", "qwen2.5:7b"}),
+        (8, 0, {"qwen2.5:1.5b", "qwen2.5:3b"}),  # 8 GB: 1.5B diario, 3B solo para lo difícil
+        (8, 6, {"qwen2.5:1.5b", "qwen2.5:7b"}),
         (16, 4, {"qwen2.5:3b", "qwen2.5:7b"}),  # laptop de Robert: 16 GB + GTX 1650
     ],
 )
@@ -36,8 +36,8 @@ def test_preparar_instala_arranca_y_descarga(monkeypatch, tmp_path):
     monkeypatch.setattr(ia_local, "modelos_instalados", lambda: list(estado["modelos"]))
     monkeypatch.setattr(ia_local, "descargar_modelo", lambda m, p: (pasos.append(m), estado["modelos"].append(m)))
     r = ia_local.preparar()
-    assert pasos == ["instalar", "qwen2.5:3b"] and r["ok"]
-    assert json.loads((tmp_path / "lay.json").read_text())["ia"]["modelos"]["ollama"]["rapido"] == "qwen2.5:3b"
+    assert pasos == ["instalar", "qwen2.5:1.5b", "qwen2.5:3b"] and r["ok"]
+    assert json.loads((tmp_path / "lay.json").read_text())["ia"]["modelos"]["ollama"]["rapido"] == "qwen2.5:1.5b"
     pasos.clear()
     ia_local.preparar()  # idempotente: ya está todo
     assert pasos == []

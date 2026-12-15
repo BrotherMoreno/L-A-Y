@@ -125,6 +125,13 @@ Cada fase se ejecuta con `/fase N` (loop planificar → implementar → verifica
 - [x] Investigado en GitHub (isair/jarvis, GauravSingh9356/J.A.R.V.I.S, clawdcursor, AnubhavChaturvedi): web gratis (DuckDuckGo + Wikipedia), clima (Open-Meteo), recordatorios/alarmas/temporizadores con voz y notificación, memoria de largo plazo con bloqueo de secretos.
 - [ ] Próximas ideas de GitHub: dictado con tecla (offline, pegar en cualquier app), leer la pantalla con OCR de Windows, visión con cámara (modelo local multimodal), WhatsApp Web, Home Assistant.
 
+## v4.0.0 — IA propia (Conversa + LAY-LM), inspector de apps tipo REA y LAY liviana para 8 GB
+- [x] RAM: con 8 GB el modelo diario es qwen2.5:1.5b (3b solo para lo difícil y se suelta a los 3 min); memoria de conversación 6144 tokens; modo ligero automático (HUD quieto, WebView2 con un solo proceso de render); re-entrenar el Núcleo pasó de ~330 MB a ~58 MB (rasgos dispersos); medidor de consumo (Configuración → ⚡ Rendimiento, "cuánta RAM usas").
+- [x] Inspector de apps (idea de morluto/rea): tecnología (Electron/CEF/WebView2/.NET por cabecera PE/Qt/Java/Store/Win32), protocolos registrados, mapa UI Automation con atajos, perfil por app que la IA consulta, y control profundo de apps Electron/Chromium por su puerto de depuración (con confirmación si hay que reiniciarlas).
+- [x] LAY Conversa: charla propia por parecido (sin modelos), aprende de la IA grande, de la personalidad y de lo que Robert enseña ("cuando te pregunte X, responde Y"); 👎 en el chat la olvida. Con el uso, Ollama se carga cada vez menos.
+- [x] LAY-LM: dataset desde Núcleo/aprendizaje/Conversa/chat (formato <tool_call> de Qwen 2.5), cuaderno de Google Colab (Unsloth + LoRA, GPU T4 gratis) que devuelve un .gguf propio, e importación en Ollama como "lay-propio".
+- [x] Modos: híbrido (mi IA primero, la otra de respaldo; lo difícil va al modelo grande) o solo mi IA (nada externo). Pestaña 🧠 Mi IA.
+
 ## v3.0.0 — LAY aprende contigo: frases, personalidad, libros, fotos y modelos a elección
 - [x] Aprendizaje continuo del Núcleo: guarda las frases que la IA grande resolvió bien, corrección desde el chat ("corregir…"), reentreno solo cada 5 frases (~15 s, en segundo plano), modelo personal en ~/.lay/nucleo.
 - [x] Atajos de voz: "cuando diga 'modo obra' abre Revit y luego abre Excel" (hasta 8 órdenes).

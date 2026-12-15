@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import os
 import re
 import secrets
 import threading
@@ -36,6 +37,7 @@ SECRETOS_PERMITIDOS = {
     "LAY_HUB_TOKEN",
 }
 CONFIG_PERMITIDA = {
+    "rendimiento",
     "camara",
     "navegador_perfil",
     "navegador",
@@ -218,6 +220,17 @@ def registrar(app: FastAPI, difundir) -> None:
 
         return gestos_propios.borrar(str(body.get("nombre", "")))
 
+    @app.get("/api/rendimiento")
+    async def rendimiento_api():
+        from lay_core import sistema
+        from lay_core.config import CONFIG, modo_ligero
+
+        return {
+            "ligero": modo_ligero(),
+            "forzado": (CONFIG.rendimiento or {}).get("ligero"),
+            **await asyncio.to_thread(sistema.consumo_lay),
+        }
+
     @app.post("/api/diagnostico")
     async def diagnostico_api(body: dict | None = None):
         """Corre el diagnóstico completo en segundo plano; el resultado llega como hud.panel."""
@@ -269,6 +282,57 @@ def registrar(app: FastAPI, difundir) -> None:
         from lay_core.nucleo import aprendizaje
 
         return {"ok": aprendizaje.reentrenar_en_fondo()}
+
+    # ---------- Mi IA: modelo propio (LAY Conversa + LAY-LM) ----------
+    @app.get("/api/mi-ia")
+    async def mi_ia_api():
+        from lay_core import entrenamiento
+        from lay_core.config import CONFIG
+        from lay_core.nucleo import aprendizaje, conversa
+
+        return {
+            "modo": CONFIG.ia.get("modo", "hibrido"),
+            "conversa": conversa.estado(),
+            "nucleo": aprendizaje.estado(),
+            "lm": await asyncio.to_thread(entrenamiento.estado),
+            "enseñadas": conversa.listar("ensenado")["pares"][::-1],
+            "aprendidas": conversa.listar("ia")["pares"][::-1][:40],
+        }
+
+    @app.post("/api/mi-ia/modo")
+    async def mi_ia_modo(body: dict):
+        from lay_core import config
+
+        modo = "propio" if body.get("modo") == "propio" else "hibrido"
+        config.guardar({"ia": {"modo": modo}})
+        return {"ok": True, "modo": modo}
+
+    @app.post("/api/mi-ia/ensenar")
+    async def mi_ia_ensenar(body: dict):
+        from lay_core.nucleo import conversa
+
+        return conversa.ensenar(str(body.get("pregunta", ""))[:200], str(body.get("respuesta", ""))[:400])
+
+    @app.post("/api/mi-ia/olvidar")
+    async def mi_ia_olvidar(body: dict):
+        from lay_core.nucleo import conversa
+
+        return conversa.olvidar(str(body.get("pregunta", ""))[:200])
+
+    @app.post("/api/mi-ia/exportar")
+    async def mi_ia_exportar(body: dict | None = None):
+        from lay_core import entrenamiento
+
+        r = await asyncio.to_thread(entrenamiento.exportar, str((body or {}).get("base", "0.5b")))
+        if r.get("ok") and os.name == "nt":
+            os.startfile(r["carpeta"])  # type: ignore[attr-defined]  # abre la carpeta para subirla a Colab
+        return r
+
+    @app.post("/api/mi-ia/importar")
+    async def mi_ia_importar(body: dict):
+        from lay_core import entrenamiento
+
+        return await asyncio.to_thread(entrenamiento.importar, str(body.get("ruta", "")))
 
     # ---------- personalidades ----------
     @app.get("/api/personalidades")

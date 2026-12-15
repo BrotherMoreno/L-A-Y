@@ -20,7 +20,7 @@ from pathlib import Path
 
 from lay_core.config import CONFIG
 
-VERSION_MODELO = "2"  # súbelo al cambiar la personalidad: se recrea en las PCs al actualizar
+VERSION_MODELO = "3"  # súbelo al cambiar la personalidad: se recrea en las PCs al actualizar
 
 # Solo conversación pura. NUNCA ejemplos que respondan una acción sin usar la herramienta
 # ("¿cuánta RAM?" -> "Dame un segundo."): enseñarían al modelo a inventar resultados.
@@ -49,11 +49,22 @@ def sistema_base() -> str:
     )
 
 
+def contexto() -> int:
+    """Memoria de conversación (tokens). Con poca RAM se recorta: cada token guardado ocupa RAM."""
+    try:
+        import psutil
+
+        ram = psutil.virtual_memory().total / 2**30
+    except Exception:
+        ram = 16
+    return 8192 if ram >= 12 else 6144
+
+
 def modelfile(base: str, profundo: bool) -> str:
     usuario = getattr(CONFIG, "usuario", "Robert")
     lineas = [
         f"FROM {base}",
-        "PARAMETER num_ctx 8192",
+        f"PARAMETER num_ctx {contexto()}",
         f"PARAMETER temperature {0.5 if profundo else 0.3}",
         "PARAMETER top_p 0.9",
         "PARAMETER repeat_penalty 1.08",

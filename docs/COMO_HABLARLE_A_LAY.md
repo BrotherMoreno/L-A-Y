@@ -113,8 +113,22 @@ LAY aprende de tres formas:
 
 Después, basta con decir "modo obra". Puedes encadenar hasta 8 órdenes con "y luego". Los atajos se ven y se borran en **Configuración → 🎓 Aprendizaje**.
 
-## 10. Si algo no funciona
+## 10. Enseñarle respuestas y su IA propia
 
+- **Respuestas:** "cuando te pregunte **cómo va la obra**, responde **a toda máquina**" · "si te digo **hola mi rey**, dime **qué tal mi king**". La aprende al instante y no necesita ningún modelo (LAY Conversa).
+- **Si respondió mal:** en el chat, debajo de la respuesta, **corregir… → 👎 respuesta mala: olvídala**.
+- "qué sabes de tu IA" / "estado de mi IA" · "prepara mis datos de entrenamiento" (deja todo listo para Colab).
+- **Solo mi IA** (nada externo) o **Híbrido**: Configuración → 🧠 Mi IA. Guía completa: `docs/ENTRENAR_MI_IA.md`.
+
+## 11. Aprender a usar cualquier app (inspector)
+
+- "inspecciona Spotify" · "aprende a usar Revit" · "analiza cómo funciona VS Code" · "qué tecnología usa Discord"
+- LAY mira la app por dentro **sin tocar nada**: con qué está hecha, sus menús, botones y atajos, y los enlaces directos que acepta. Desde entonces, cuando nombras esa app, la IA ya sabe cómo manejarla.
+- Apps hechas con tecnología web (Spotify, VS Code, Discord, Slack, Notion, Obsidian): "controla Discord por dentro" la reabre con un puerto de control para leer y hacer clic en cualquier cosa. Te pide confirmación antes de reiniciarla.
+
+## 12. Si algo no funciona
+
+- **"LAY, cuánta RAM usas"** o Configuración → Inteligencia → ⚡ Rendimiento: lo que pesa cada parte. En PCs de 8 GB el **modo ligero** se activa solo.
 - **"LAY, haz un diagnóstico"** o el botón 🩺 en Configuración → Inteligencia. Prueba manos, cámara, micrófono, voz, navegador, apps, música y permisos.
 - **Configuración → 🛡 Permisos** te dice si Windows bloquea algo:
   - **Cámara o micrófono bloqueados para apps de escritorio:** te lleva directo a la opción de privacidad para activarlos.
@@ -122,6 +136,6 @@ Después, basta con decir "modo obra". Puedes encadenar hasta 8 órdenes con "y 
   - **Lo único que ninguna app puede hacer:** aceptar la ventana de UAC por ti. Es una protección de Windows.
 - Si LAY no entiende algo, díselo de otra forma **una vez** y corrígela en el chat. Se acordará.
 
-## 11. Teclas rápidas
+## 13. Teclas rápidas
 
 **T** chat · **C** configuración · **E** explorador de carpetas · **R** reordenar tarjetas · **D** ayuda · **Esc** callar a LAY

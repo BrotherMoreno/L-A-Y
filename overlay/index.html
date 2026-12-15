@@ -147,6 +147,10 @@ body.explorando .core *,body.explorando .core:before,body.oculto *,body.oculto *
 .pers{display:block;padding:8px 10px;border:1px solid rgba(101,244,255,.2);margin:6px 0;cursor:pointer;font-size:12px}
 .pers.act{border-color:var(--cyan);background:rgba(20,133,163,.22)}.pers b{color:#fff}
 .cfg textarea{width:100%;min-height:70px;background:rgba(1,10,15,.8);border:1px solid rgba(101,244,255,.3);color:#fff;padding:8px;font:12px inherit;box-sizing:border-box}
+/* modo ligero (8 GB o menos): el HUD queda quieto, sin brillos ni animaciones continuas */
+body.ligero *,body.ligero *:before,body.ligero *:after{animation-play-state:paused!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important}
+body.ligero #escaneo .barra{display:none}
+.consumo{font:12px Consolas,monospace;margin-top:8px;line-height:1.6}.consumo b{color:#e2ffff}
 </style>
 </head>
 <body>
@@ -178,7 +182,7 @@ body.explorando .core *,body.explorando .core:before,body.oculto *,body.oculto *
  <nav><h2>CONFIGURACIÓN</h2>
   <button data-tab="ia" class="act">🧠 Inteligencia</button><button data-tab="universidad">🎓 Universidad</button>
   <button data-tab="correo">✉ Correo</button><button data-tab="palmadas">👏 Palmadas</button>
-  <button data-tab="aprendizaje">🎓 Aprendizaje</button><button data-tab="personalidad">🎭 Personalidad</button><button data-tab="conocimiento">📚 Conocimiento</button><button data-tab="modelos">🦙 Modelos locales</button><button data-tab="permisos">🛡 Permisos</button><button data-tab="manos">🖐 Manos y gestos</button><button data-tab="voz">🎙 Voz y cámara</button><button data-tab="remoto">📱 Remoto</button>
+  <button data-tab="miia">🧠 Mi IA</button><button data-tab="aprendizaje">🎓 Aprendizaje</button><button data-tab="personalidad">🎭 Personalidad</button><button data-tab="conocimiento">📚 Conocimiento</button><button data-tab="modelos">🦙 Modelos locales</button><button data-tab="permisos">🛡 Permisos</button><button data-tab="manos">🖐 Manos y gestos</button><button data-tab="voz">🎙 Voz y cámara</button><button data-tab="remoto">📱 Remoto</button>
   <div class="pie" id="cfgVersion"></div></nav>
  <div style="overflow:hidden;display:flex">
  <section data-sec="ia" class="act" style="flex:1"><h3>Inteligencia</h3><p class="sub">Elige qué IA responde. La local es gratis, privada y funciona sin internet.</p>
@@ -189,6 +193,9 @@ body.explorando .core *,body.explorando .core:before,body.oculto *,body.oculto *
    <div class="barra" id="localBarra" style="display:none"><i></i></div><div id="localProg" class="res"></div>
    <button class="btn" id="instalarIA" disabled>Instalar IA local</button></div>
   <label class="interruptor" style="margin-top:16px"><input type="checkbox" id="hibrido"> Modo híbrido: las órdenes (abrir, buscar, volumen, carpetas…) las ejecuta LAY Núcleo al instante y la charla la responde la IA elegida</label>
+  <h3 style="margin-top:18px">⚡ Rendimiento</h3>
+  <label>Modo ligero</label><select id="ligero"><option value="auto">Automático (se activa con 8 GB de RAM o menos)</option><option value="si">Siempre activado</option><option value="no">Desactivado (más animaciones)</option></select>
+  <div class="consumo" id="consumo">Midiendo…</div>
   <div style="margin-top:10px"><button class="btn sec" id="diagnostico">🩺 Diagnóstico: probar manos, cámara, voz, navegador y Windows</button><div class="res" id="resDiag"></div></div>
   <label class="interruptor" style="margin-top:16px"><input type="checkbox" id="respaldoPago"> Si la IA gratis falla, usar Claude (de pago) como respaldo</label>
  </section>
@@ -210,6 +217,23 @@ body.explorando .core *,body.explorando .core:before,body.oculto *,body.oculto *
   <div class="sub">Baja si se activa sola con ruidos; sube si no te detecta desde lejos.</div>
   <label>Triple palmada</label><select id="apTriple"></select>
   <button class="btn" id="guardarAp">Guardar</button><div class="res" id="resAp"></div>
+ </section>
+ <section data-sec="miia" style="flex:1"><h3>Mi IA (modelo propio)</h3>
+  <p class="sub">LAY tiene su propia IA: <b>Núcleo</b> (órdenes), <b>Conversa</b> (charla que aprende contigo) y <b>LAY-LM</b> (tu modelo entrenado con tus datos). Todo corre en tu PC.</p>
+  <label>Modo</label><select id="miaModo"><option value="hibrido">Híbrido: primero mi IA, la otra IA de respaldo</option><option value="propio">Solo mi IA (nada externo)</option></select>
+  <div class="consumo" id="miaEstado">Cargando…</div>
+  <h3 style="margin-top:16px">Enséñale una respuesta</h3><p class="sub">También por voz: "cuando te pregunte cómo va la obra, responde a toda máquina". Puedes usar {usuario}, {hora}, {fecha}.</p>
+  <div class="fila"><div><label>Cuando te pregunte…</label><input type="text" id="miaP" placeholder="cómo va la obra"></div><div><label>Responde…</label><input type="text" id="miaR" placeholder="A toda máquina, {usuario}."></div></div>
+  <button class="btn" id="miaEnsenar">Enseñar</button><div class="res" id="resMia"></div>
+  <div id="miaLista"></div>
+  <h3 style="margin-top:16px">LAY-LM: entrena tu propio modelo</h3>
+  <p class="sub">1) Exporta tus datos · 2) Súbelos a Google Colab (GPU gratis, ~20 min) con el cuaderno que se genera · 3) Importa el .gguf que te devuelve. Repítelo cuando LAY haya aprendido más.</p>
+  <div class="fila"><div><label>Tamaño</label><select id="miaBase"><option value="0.5b">0,5B · liviano (~400 MB de RAM)</option><option value="1.5b">1,5B · más listo (~1 GB de RAM)</option></select></div>
+   <div style="align-self:end"><button class="btn" id="miaExportar">1) Exportar mis datos</button></div></div>
+  <div class="res" id="resExp"></div>
+  <label style="margin-top:10px">2) Abre <b>colab.research.google.com</b> → Subir cuaderno → LAY_LM_Colab.ipynb → GPU T4 → Ejecutar todo</label>
+  <div class="fila"><div><label>3) Ruta de tu lay-propio.gguf</label><input type="text" id="miaGguf" placeholder="C:\Users\TuUsuario\Downloads\lay-propio.gguf"></div><div style="align-self:end"><button class="btn" id="miaImportar">Importar</button></div></div>
+  <div class="res" id="resImp"></div>
  </section>
  <section data-sec="aprendizaje" style="flex:1"><h3>Aprendizaje</h3><p class="sub">LAY aprende sola: cuando no entiende una orden y la IA grande la resuelve, guarda tu frase y se reentrena cada 5 frases. Corrige lo que entendió desde el modo chat.</p>
   <div class="res" id="apEstado"></div>
@@ -520,6 +544,12 @@ function conectar(){
 
 /* ---------- Configuración (todo dentro de la app; se guarda en ~/.lay) ---------- */
 let CFG=null;
+async function rendimiento(){try{const r=await (await fetch('/api/rendimiento')).json();
+  document.body.classList.toggle('ligero',!!r.ligero);
+  const el=$('consumo');if(el)el.innerHTML=Object.entries(r.procesos).map(([k,mb])=>`${k}: <b>${mb} MB</b>`).join('<br>')+
+   `<br>Total LAY: <b>${r.total_mb} MB</b> · RAM libre de la PC: <b>${String(r.ram_libre_gb).replace('.',',')} de ${String(r.ram_pc_gb).replace('.',',')} GB</b>`+(r.consejo?`<br>${r.consejo}`:'');
+  const s=$('ligero');if(s)s.value=r.forzado===true?'si':r.forzado===false?'no':'auto';}catch(e){}}
+setTimeout(rendimiento,800);
 const AYUDA_CLAVE={gemini:['Clave de Gemini','Gratis y sin tarjeta en <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com</a> → Get API key.','GEMINI_API_KEY'],
   groq:['Clave de Groq','Gratis y sin tarjeta en <a href="https://console.groq.com/keys" target="_blank">console.groq.com</a> → API Keys.','GROQ_API_KEY'],
   anthropic:['Clave de Claude (de pago)','En console.anthropic.com → API Keys. Cobra por uso.','ANTHROPIC_API_KEY']};
@@ -551,8 +581,8 @@ function agregarMsg(m,historico){
     const via=String(m.via||'').replace(/^nucleo:.*/,'LAY Núcleo');
     meta.innerHTML=(via?`<span>${esc(via)}</span>`:'')+(m.segundos!=null?`<span>${m.segundos} s</span>`:'')+(m.aprendio?'<span>✓ aprendió esta frase</span>':'')
       +(m.entendido?`<span>entendí: ${esc(m.entendido.intencion)}</span>`:'');
-    if(frase&&INTENCIONES.length){const sel=document.createElement('select');sel.innerHTML='<option value="">corregir…</option>'+INTENCIONES.map(i=>`<option>${i}</option>`).join('');
-      sel.onchange=async()=>{if(!sel.value)return;const r=await api('/api/aprendizaje/corregir',{frase,intencion:sel.value});toast(r.ok?'CORREGIDO: APRENDIENDO':'NO SE PUDO');sel.disabled=true};meta.appendChild(sel)}
+    if(frase&&INTENCIONES.length){const sel=document.createElement('select');sel.innerHTML='<option value="">corregir…</option><option value="__olvidar">👎 respuesta mala: olvídala</option>'+INTENCIONES.map(i=>`<option>${i}</option>`).join('');
+      sel.onchange=async()=>{if(!sel.value)return;if(sel.value==='__olvidar'){await api('/api/mi-ia/olvidar',{pregunta:frase});toast('OLVIDADA');sel.disabled=true;return}const r=await api('/api/aprendizaje/corregir',{frase,intencion:sel.value});toast(r.ok?'CORREGIDO: APRENDIENDO':'NO SE PUDO');sel.disabled=true};meta.appendChild(sel)}
     d.appendChild(meta)}
   $('chatLista').appendChild(d);bajarChat();
 }
@@ -606,6 +636,15 @@ async function cargarPermisos(){try{const r=await api('/api/permisos');if(!r.win
 const perm=a=>async()=>{const r=await api('/api/permisos',{accion:a});res('resPerm',r.ok?(r.nota||'Listo.'):r.error,!!r.ok);setTimeout(cargarPermisos,4000)};
 $('permActivar').onclick=perm('activar');$('permAhora').onclick=perm('ahora');$('permQuitar').onclick=perm('desactivar');
 
+async function miIA(){try{const r=await api('/api/mi-ia');$('miaModo').value=r.modo;
+  const pf=r.conversa.por_fuente||{};
+  $('miaEstado').innerHTML=`Conversa sabe <b>${r.conversa.respuestas}</b> respuestas (enseñadas: <b>${pf.ensenado||0}</b>, aprendidas de la IA: <b>${pf.ia||0}</b>) · Núcleo aprendió <b>${r.nucleo.frases_aprendidas}</b> frases · LAY-LM: <b>${r.lm.instalado?'instalado ✓':'aún no'}</b>`;
+  $('miaLista').innerHTML=[...r.enseñadas.map(p=>[p,'enseñada']),...r.aprendidas.map(p=>[p,'aprendida'])].slice(0,40).map(([p,t])=>`<div class="gl"><span><b>${esc(p.entrada)}</b> → ${esc(p.respuesta)} <i>(${t})</i></span><button data-olvidar="${esc(p.entrada)}">olvidar</button></div>`).join('');
+  document.querySelectorAll('[data-olvidar]').forEach(b=>b.onclick=async()=>{await api('/api/mi-ia/olvidar',{pregunta:b.dataset.olvidar});miIA()})}catch(e){}}
+$('miaModo').onchange=()=>api('/api/mi-ia/modo',{modo:$('miaModo').value}).then(()=>toast($('miaModo').value==='propio'?'SOLO MI IA':'MODO HÍBRIDO'));
+$('miaEnsenar').onclick=async()=>{try{const r=await api('/api/mi-ia/ensenar',{pregunta:$('miaP').value,respuesta:$('miaR').value});res('resMia',r.ok?'Aprendido ✓':r.error,!!r.ok);if(r.ok){$('miaP').value='';$('miaR').value='';miIA()}}catch(e){res('resMia',e.message,false)}};
+$('miaExportar').onclick=async()=>{res('resExp','Preparando tus datos…');try{const r=await api('/api/mi-ia/exportar',{base:$('miaBase').value});res('resExp',r.ok?`Listo: ${r.ejemplos} ejemplos (${r.ordenes} órdenes, ${r.conversacion} de conversación) en ${r.carpeta}`:r.error,!!r.ok)}catch(e){res('resExp',e.message,false)}};
+$('miaImportar').onclick=async()=>{res('resImp','Importando en Ollama (1-2 min)…');try{const r=await api('/api/mi-ia/importar',{ruta:$('miaGguf').value});res('resImp',r.ok?`Tu modelo "${r.modelo}" está listo (${r.tamano_mb} MB). Ya lo uso.`:r.error,!!r.ok);miIA()}catch(e){res('resImp',e.message,false)}};
 async function abrirConfig(tab){
   $('config').classList.add('abierto');if(tab)mostrarTab(tab);
   try{CFG=await api('/api/config')}catch(e){return}
@@ -622,7 +661,7 @@ async function abrirConfig(tab){
   $('wake').value=c.confianza_wake;$('wakeV').textContent=Math.round(c.confianza_wake*100)+'%';$('camara').value=c.camara_indice;$('navPerfil').value=c.navegador_perfil||'propio';$('micro').value=c.microfono??'';
   $('soloTs').checked=c.remoto.solo_tailscale!==false;
   $('camInicio').checked=!!(c.camara&&c.camara.al_inicio);listarGestos();
-  estadoIA();infoRemoto();
+  estadoIA();infoRemoto();rendimiento();miIA();
 }
 function cerrarConfig(){$('config').classList.remove('abierto')}
 function mostrarTab(t){({aprendizaje:cargarAprendizaje,personalidad:cargarPersonalidad,conocimiento:cargarConocimiento,modelos:cargarModelos,permisos:cargarPermisos}[t]||(()=>{}))();document.querySelectorAll('.cfg nav button[data-tab]').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));
@@ -631,6 +670,7 @@ function provElegido(){return (document.querySelector('input[name=prov]:checked'
 function pintarClave(){const p=provElegido(),a=AYUDA_CLAVE[p];$('claveBox').style.display=a?'block':'none';$('localBox').style.display=p==='ollama'?'block':'none';
   if(a){$('claveEt').textContent=a[0]+(CFG.secretos[a[2]]?' (ya configurada — escribe para cambiarla)':'');$('claveAyuda').innerHTML=a[1];$('clave').value=''}}
 async function guardar(config,secretos,idRes){try{CFG=await api('/api/config',{config,secretos});res(idRes,'Guardado ✓',true);return true}catch(e){res(idRes,e.message,false)}}
+$('ligero').onchange=async()=>{const x=$('ligero').value;await api('/api/config',{config:{rendimiento:{ligero:x==='auto'?null:x==='si'}}});rendimiento()};
 $('diagnostico').onclick=async()=>{res('resDiag','Probando… (hasta 1 minuto). Los resultados salen en el panel derecho.');$('diagnostico').disabled=true;
   try{await api('/api/diagnostico',{});}catch(e){res('resDiag',e.message,false)}setTimeout(()=>$('diagnostico').disabled=false,20000)};
 async function estadoIA(){

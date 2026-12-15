@@ -248,6 +248,16 @@ def extraer(intencion: str, original: str) -> dict:
                 )
                 or t
             )
+    elif intencion == "inspeccionar_app":
+        q = re.sub(
+            r"^.*?\b(inspecciona|aprende a usar|funciona|por dentro|estudia|hecho|controlar|escanea|usa)\s+(a\s+|el\s+|la\s+)?",
+            "",
+            t,
+        )
+        d["app"] = q.strip()
+    elif intencion == "control_profundo":
+        q = re.sub(r"^.*?\b(controla|profundo de|abre|manejar|dentro a)\s+(a\s+|el\s+|la\s+)?", "", t)
+        d["app"] = re.sub(r"\s+(por dentro|con control total)$", "", q).strip()
     elif intencion == "clic":
         d["objetivo"] = re.sub(
             r"^.*?\b(clic en|click en|clic a|pulsa|presiona( el boton)?|aprieta|selecciona|dale a|toca el boton)\s+",
@@ -463,6 +473,11 @@ def plan(c: Comprension, usuario: str = "Robert") -> tuple[list[tuple[str, dict]
         else [("multimedia", {"accion": "pausa"})],
         "personalidad": [("personalidad_activar", {"nombre": d.get("nombre", "")})],
         "consultar_libros": [("conocimiento_buscar", {"pregunta": d.get("pregunta", ""), "n": 3})],
+        "inspeccionar_app": [("app_inspeccionar", {"app": d.get("app", "")})] if d.get("app") else [],
+        "mi_ia": [("mi_ia_estado", {})],
+        "exportar_entrenamiento": [("mi_ia_exportar_entrenamiento", {})],
+        "control_profundo": [("app_control_profundo", {"app": d.get("app", "")})] if d.get("app") else [],
+        "consumo": [("lay_consumo", {})],
         "clic": [("ui_click", {"ventana": "activa", "objetivo": d.get("objetivo", "")})],
         "buscar_en_app": [("app_buscar", {"app": d.get("app", ""), "consulta": d.get("consulta", "")})],
         "entrenar_gesto": [("gesto_entrenar", {"nombre": d.get("orden", ""), "orden": d.get("orden", "")})]
@@ -584,6 +599,28 @@ def responder(intencion: str, resultados: list[tuple[str, object]], datos: dict)
         x = res[0]
         fuente = x.get("fuente", "tu documento") + (f", {x['ubic']}" if x.get("ubic") else "")
         return f"Según {fuente}: {x['texto'][:350].strip()}…"
+    if intencion == "inspeccionar_app" and isinstance(r, dict) and r.get("tecnologia"):
+        n_ui = (r.get("interfaz") or {}).get("total", 0)
+        extra = " Puedo manejarla por dentro si me lo pides." if r.get("control_profundo") else ""
+        return (
+            f"Listo. {r['app'].capitalize()} está hecha con {r['como_es'].split(':')[0]}; vi {n_ui} controles.{extra}"
+        )
+    if intencion == "mi_ia" and isinstance(r, dict) and r.get("conversa"):
+        lm = (
+            "y tu modelo propio está instalado"
+            if (r.get("lm") or {}).get("instalado")
+            else "y aún no importas tu modelo propio"
+        )
+        return (
+            f"Sé {r['conversa']['respuestas']} respuestas, aprendí {r['nucleo']['frases_aprendidas']} frases "
+            f"y {r['nucleo']['atajos']} atajos, {lm}. Modo {r.get('modo', 'híbrido')}."
+        )
+    if intencion == "exportar_entrenamiento" and isinstance(r, dict) and r.get("ok"):
+        return f"Listo: {r['ejemplos']} ejemplos en tu carpeta LAY_entrenamiento. Súbelos a Colab con el cuaderno que dejé ahí."
+    if intencion == "consumo" and isinstance(r, dict) and r.get("total_mb") is not None:
+        return f"Uso {r['total_mb']} megas y la PC tiene {str(r['ram_libre_gb']).replace('.', ',')} gigas libres."
+    if intencion == "control_profundo" and isinstance(r, dict) and r.get("ok"):
+        return f"Listo, ya puedo manejar {datos.get('app')} por dentro."
     if intencion == "clic" and isinstance(r, dict) and r.get("ok"):
         return f"Clic en {r.get('clic')}."
     if intencion == "buscar_en_app" and isinstance(r, dict) and r.get("ok"):
@@ -685,9 +722,14 @@ class Nucleo:
             self.c = entender(ultimo["texto"])
             llamadas, directa = plan(self.c, getattr(CONFIG, "usuario", "Robert"))
             if not llamadas:
-                texto = directa or (
-                    "No te entendí bien. Prueba con otras palabras, o activa una IA conversacional "
-                    "en Configuración para charlar."
+                texto = directa
+                if not texto:  # charla: la responde LAY Conversa (también IA propia) si la sabe
+                    from lay_core.nucleo import conversa
+
+                    texto, _, _ = conversa.responder(ultimo["texto"])
+                texto = texto or (
+                    "Aún no sé responder eso. Enséñame: 'cuando te pregunte eso, responde tal cosa', "
+                    "o importa tu modelo propio en Configuración, Mi IA."
                 )
                 if al_texto:
                     al_texto(texto)

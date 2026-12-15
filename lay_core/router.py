@@ -89,8 +89,29 @@ GRUPOS: dict[str, tuple[re.Pattern, set[str]]] = {
         {"spotify_reproducir", "youtube_reproducir", "multimedia", "volumen"},
     ),
     "apps": (
-        re.compile(r"busca .+ en |dentro de|haz clic|clic en|pulsa|presiona|escribe en|en la app|en el programa", re.I),
-        {"app_buscar", "ui_elementos", "ui_click", "ui_escribir", "ui_leer_texto", "app_abrir"},
+        re.compile(
+            r"busca .+ en |dentro de|haz clic|clic en|pulsa|presiona|escribe en|en la app|en el programa|"
+            r"inspecciona|aprende a usar|c[oó]mo funciona|por dentro|control profundo|analiza",
+            re.I,
+        ),
+        {
+            "app_buscar",
+            "ui_elementos",
+            "ui_click",
+            "ui_escribir",
+            "ui_leer_texto",
+            "app_abrir",
+            "app_inspeccionar",
+            "apps_inspeccionadas",
+            "app_control_profundo",
+            "app_dentro_leer",
+            "app_dentro_click",
+            "app_dentro_escribir",
+        },
+    ),
+    "mi_ia": (
+        re.compile(r"ens[eé][nñ]a|aprend|olvida|entrena|mi ia|modelo propio|lay-?lm|qu[eé] sabes responder", re.I),
+        {"conversa_ensenar", "conversa_olvidar", "mi_ia_estado", "mi_ia_exportar_entrenamiento"},
     ),
     "manos": (
         re.compile(r"c[aá]mara|gesto|mis manos|las manos|holo|tony|escane|explorador", re.I),

@@ -231,6 +231,28 @@ def p_permisos() -> str:
     return "sin restricciones" + (" (LAY corre como administrador)" if e["es_admin"] else "")
 
 
+def p_inspector() -> str:
+    from lay_core import inspector
+
+    proc = subprocess.Popen(["notepad.exe"])
+    try:
+        time.sleep(2.5)
+        p = inspector.inspeccionar("notepad")
+        if "error" in p:
+            raise RuntimeError(p["error"])
+        return f"Bloc de notas: {p['tecnologia']} · {(p.get('interfaz') or {}).get('total', 0)} controles leídos"
+    finally:
+        proc.terminate()
+
+
+def p_consumo() -> str:
+    from lay_core import sistema
+    from lay_core.config import modo_ligero
+
+    c = sistema.consumo_lay()
+    return f"LAY usa {c['total_mb']} MB · RAM libre {c['ram_libre_gb']} de {c['ram_pc_gb']} GB · modo ligero {'sí' if modo_ligero() else 'no'}"
+
+
 def p_aprendizaje() -> str:
     from lay_core.nucleo import aprendizaje
 
@@ -255,6 +277,8 @@ PRUEBAS: list[tuple[str, str, Callable[[], str], float, bool]] = [
     ("ventana_activa", "Clic en la app que tienes al frente", p_ventana_activa, 30, True),
     ("permisos", "Restricciones de Windows", p_permisos, 30, True),
     ("aprendizaje", "Aprendizaje de LAY", p_aprendizaje, 10, True),
+    ("consumo", "Consumo de RAM de LAY", p_consumo, 15, True),
+    ("inspector", "Inspector de apps", p_inspector, 40, True),
     ("volumen", "Volumen", p_volumen, 10, False),
 ]
 

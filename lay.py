@@ -183,6 +183,15 @@ def lanzador(a: argparse.Namespace) -> None:
             def restaurar(self):
                 ventana.restore()
 
+        from lay_core.config import modo_ligero
+
+        if modo_ligero():
+            # WebView2 (motor de Edge): un solo proceso de render y sin tareas de fondo -> menos RAM
+            os.environ.setdefault(
+                "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                "--renderer-process-limit=1 --disable-background-networking --disable-component-update "
+                "--disable-features=msSmartScreenProtection,msEdgeShopping",
+            )
         ventana = webview.create_window("LAY", HUB_URL, fullscreen=True, background_color="#020b11", js_api=Api())
 
         def escuchar_salida():

@@ -24,6 +24,9 @@ lay_core/        ÚNICA implementación de capacidades
   gestos_propios.py gestos que Robert entrena (puntos normalizados + vecino más cercano)
   nucleo/        LAY Núcleo: IA propia desde cero (numpy), órdenes al instante
   nucleo/aprendizaje.py  aprende frases de Robert, correcciones, atajos de voz, reentreno en fondo
+  nucleo/conversa.py     LAY Conversa: charla propia por parecido, aprende de cada conversación
+  entrenamiento.py LAY-LM: dataset + cuaderno Colab (Unsloth) + importar .gguf como "lay-propio"
+  inspector.py   inspector de apps tipo REA: tecnología, protocolos, mapa UI, perfiles, control profundo CDP
   musica.py      Spotify (ID + URI + verificación + botón) y YouTube (primer video)
   conocimiento.py libros/documentos/fotos (RAG local BM25 + embeddings incrementales)
   personalidades.py tono de LAY (presets + propias con ejemplos); nunca cambia reglas
@@ -50,6 +53,7 @@ integracion/       adaptadores para el repo centro_mando
 - Rutas, apps y monitores de Robert en `config/lay.json`, nunca en código.
 - Respuestas habladas: cortas, sin markdown.
 - Español en código, docstrings y mensajes al usuario.
+- 8 GB de RAM es el objetivo: modo ligero automático, modelos chicos a diario, nada denso que no haga falta.
 - Rendimiento: nada de bucles que traben el hub; clientes WS se suscriben con ?tipos=; la cámara nunca arranca sola.
 
 ## IA: gratis por defecto (regla del producto)

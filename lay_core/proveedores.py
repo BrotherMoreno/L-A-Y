@@ -392,6 +392,15 @@ class Anthropic:
 
 
 def crear(nombre: str, config_ia: dict):
+    if nombre == "propio":  # LAY-LM: el modelo que Robert entrenó con sus datos (corre en Ollama)
+        mp = config_ia.get("modelo_propio") or "lay-propio"
+        cfg = {
+            **config_ia,
+            "modelos": {**config_ia.get("modelos", {}), "ollama": {"rapido": mp, "normal": mp, "profundo": mp}},
+        }
+        prov = OpenAICompatible("ollama", cfg)
+        prov.nombre_visible = "propio"
+        return prov
     if nombre == "nucleo":
         from lay_core.nucleo import Nucleo
 
@@ -403,9 +412,14 @@ def crear(nombre: str, config_ia: dict):
     raise ProveedorNoDisponible(f"Proveedor desconocido: {nombre}")
 
 
-def orden_de_respaldo(config_ia: dict) -> list[str]:
+def orden_de_respaldo(config_ia: dict, nivel: str = "normal") -> list[str]:
     """Proveedor elegido primero; luego los gratuitos que tengan clave; Claude solo si es el elegido
-    o si Robert activó explícitamente 'respaldo_pago'."""
+    o si Robert activó explícitamente 'respaldo_pago'.
+    Modo 'propio': SOLO la IA de LAY (su modelo LAY-LM si está importado + Núcleo/Conversa).
+    Modo híbrido con LAY-LM: el modelo propio va primero salvo en lo difícil ('profundo')."""
+    propio = config_ia.get("modelo_propio")
+    if config_ia.get("modo") == "propio":
+        return ["propio", "nucleo"] if propio else ["nucleo"]
     elegido = config_ia.get("proveedor", "ollama")
     orden = [elegido]
     for p in ("ollama", "gemini", "groq"):
@@ -415,4 +429,6 @@ def orden_de_respaldo(config_ia: dict) -> list[str]:
         orden.append("anthropic")
     if "nucleo" not in orden:
         orden.append("nucleo")  # la IA propia siempre responde, aunque no haya ningún modelo instalado
+    if propio and elegido != "propio":
+        orden.insert(0 if nivel != "profundo" else 1, "propio")
     return orden

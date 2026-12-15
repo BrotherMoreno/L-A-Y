@@ -5,7 +5,7 @@
 
 Modelos (familia Qwen 2.5: buen español y llamadas a herramientas fiables):
   RAM < 6 GB          -> qwen2.5:1.5b en todo                 (~1,0 GB)
-  RAM < 12 GB         -> qwen2.5:3b  (7b si la GPU tiene ≥6 GB) (~1,9 GB)
+  RAM < 12 GB         -> qwen2.5:1.5b diario + 3b para lo difícil (7b si la GPU tiene ≥6 GB)
   RAM ≥ 12 GB         -> qwen2.5:3b rápido + qwen2.5:7b profundo (~6,6 GB)
 """
 
@@ -71,9 +71,11 @@ def recomendar(hw: dict) -> dict:
         m = {"rapido": "qwen2.5:1.5b", "normal": "qwen2.5:1.5b", "profundo": "qwen2.5:1.5b"}
         motivo = f"{ram:g} GB de RAM: modelo liviano para que la PC no se trabe"
     elif ram < 12:
+        # 8 GB: Windows + navegador ya usan ~4-5 GB. El de todos los días es 1.5B (1 GB); el 3B solo
+        # para lo difícil (se carga cuando hace falta y Ollama lo suelta a los 3 min sin uso).
         grande = "qwen2.5:7b" if vram >= 6 else "qwen2.5:3b"
-        m = {"rapido": "qwen2.5:3b", "normal": "qwen2.5:3b", "profundo": grande}
-        motivo = f"{ram:g} GB de RAM" + (f" y GPU de {vram:g} GB" if vram >= 6 else ": modelo de 3B en todo")
+        m = {"rapido": "qwen2.5:1.5b", "normal": "qwen2.5:1.5b", "profundo": grande}
+        motivo = f"{ram:g} GB de RAM: 1.5B para el día a día y {grande.split(':')[1].upper()} solo para lo difícil"
     else:
         m = {"rapido": "qwen2.5:3b", "normal": "qwen2.5:3b", "profundo": "qwen2.5:7b"}
         motivo = f"{ram:g} GB de RAM" + (f" + GPU de {vram:g} GB" if vram else "") + ": 3B rápido y 7B para lo difícil"

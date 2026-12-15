@@ -81,7 +81,7 @@ class Cerebro:
 
     def _herramientas_para(self, texto: str, nombre_prov: str) -> list[dict]:
         modo = CONFIG.ia.get("filtrar_herramientas", "auto")
-        if modo is False or modo == "no" or (modo == "auto" and nombre_prov != "ollama"):
+        if modo is False or modo == "no" or (modo == "auto" and nombre_prov not in ("ollama", "propio")):
             return self.tools
         t = router.temas(texto)
         # "sí, envíalo" no menciona correo: se conservan los temas del turno anterior
@@ -163,9 +163,16 @@ class Cerebro:
         if self._fijo is not None:
             orden = [self._fijo.nombre]
         else:
-            orden = proveedores.orden_de_respaldo(CONFIG.ia)
+            ensenado = self._ensenanza(texto)
+            if ensenado:
+                return ensenado
+            orden = proveedores.orden_de_respaldo(CONFIG.ia, perfil.nivel)
             if CONFIG.ia.get("hibrido", True) and orden[0] != "nucleo" and self._es_orden(texto):
                 orden = ["nucleo", *[o for o in orden if o != "nucleo"]]  # órdenes: ejecución garantizada
+            elif not self._es_orden(texto):
+                charla = self._conversa(texto, al_texto)  # LAY Conversa responde sin cargar ningún modelo
+                if charla:
+                    return charla
         self._web_previa = None
         errores: list[str] = []
 
@@ -196,6 +203,37 @@ class Cerebro:
             bus.publicar("hud.error", detalle=errores[0])
             return errores[0] + " Puedes cambiar la IA en Configuración."
         return "No pude completar eso. ¿Lo dividimos en pasos más simples?"
+
+    def _ensenanza(self, texto: str) -> str | None:
+        """'cuando te pregunte X, responde Y' -> LAY Conversa lo aprende al instante."""
+        from lay_core.nucleo import conversa
+
+        par = conversa.detectar_ensenanza(texto)
+        if not par:
+            return None
+        r = conversa.ensenar(*par)
+        respuesta = "Aprendido. Cuando me lo preguntes, te responderé así." if r.get("ok") else r["error"]
+        self._via = "conversa:enseñado"
+        self.historial.append({"rol": "asistente", "texto": respuesta})
+        return respuesta
+
+    def _conversa(self, texto: str, al_texto=None) -> str | None:
+        if not CONFIG.ia.get("conversa", True):
+            return None
+        try:
+            from lay_core.nucleo import conversa
+
+            r, s, fuente = conversa.responder(texto)
+        except Exception:  # noqa: BLE001
+            return None
+        if not r:
+            return None
+        self._via = f"conversa:{fuente}"
+        bus.publicar("hud.modelo", nivel="rapido", modelo="LAY Conversa", proveedor="propio")
+        if al_texto:
+            al_texto(r)
+        self.historial.append({"rol": "asistente", "texto": r})
+        return r
 
     def _es_orden(self, texto: str) -> bool:
         """¿Es una orden que el núcleo entiende con seguridad? (no charla ni pregunta abierta)"""
@@ -262,6 +300,7 @@ class Cerebro:
         return self._web_previa
 
     def _bucle(self, prov, perfil: router.Perfil, texto: str, al_texto) -> str:
+        inicio_turno = len(self.historial)
         sistema = SISTEMA.format(
             nombre=CONFIG.nombre, usuario=getattr(CONFIG, "usuario", "Robert"), ahora=time.strftime("%A %d/%m/%Y %H:%M")
         )
@@ -282,6 +321,15 @@ class Cerebro:
         except Exception:
             pass
         if prov.nombre not in ("nucleo", "falso"):
+            try:  # ficha de las apps que LAY ya inspeccionó y que Robert menciona
+                from lay_core import inspector
+
+                for app in inspector.apps_mencionadas(texto):
+                    ficha = inspector.resumen(app)
+                    if ficha:
+                        sistema += f"\n\nCómo controlar {app} ({inspector.AVISO}):\n{ficha}"
+            except Exception:  # noqa: BLE001
+                pass
             sistema += self._contexto_web(texto)
         tools = self._herramientas_para(texto, prov.nombre)
         for _ in range(perfil.max_iter):
@@ -296,6 +344,14 @@ class Cerebro:
                 }
             )
             if not t.llamadas:
+                usó_herramientas = any(m.get("rol") == "herramienta" for m in self.historial[inicio_turno:])
+                if prov.nombre not in ("nucleo", "falso") and t.texto and not usó_herramientas:
+                    try:  # charla resuelta por la IA grande: LAY Conversa la aprende para la próxima
+                        from lay_core.nucleo import conversa
+
+                        conversa.aprender(texto, t.texto, "ia")
+                    except Exception:  # noqa: BLE001
+                        pass
                 return t.texto
             for c in t.llamadas:
                 if not any(x["name"] == c.nombre for x in tools):

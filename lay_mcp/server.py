@@ -406,6 +406,106 @@ def gesto_borrar(nombre: str) -> dict:
 
 
 @mcp.tool()
+def app_inspeccionar(app: str) -> dict:
+    """Mira DENTRO de una app para aprender a controlarla (como REA, sin cambiar nada): con qué está hecha
+    (Electron, Chromium, .NET, Qt, Win32…), sus menús, botones y atajos, y los enlaces que acepta
+    (spotify:, msteams:…). Guarda su perfil y explica la mejor forma de manejarla."""
+    from lay_core import inspector
+
+    return inspector.inspeccionar(app)
+
+
+@mcp.tool()
+def apps_inspeccionadas() -> dict:
+    """Apps que LAY ya inspeccionó (tiene su perfil de control)."""
+    from lay_core import inspector
+
+    return inspector.perfiles()
+
+
+@mcp.tool()
+def app_control_profundo(app: str, confirmar: bool = False) -> dict:
+    """Abre una app Electron/Chromium (Spotify, VS Code, Discord, Slack, Notion, Obsidian…) con su puerto de
+    depuración para manejarla por dentro como una web. Si está abierta hay que reiniciarla: pide confirmación."""
+    from lay_core import inspector
+
+    return inspector.abrir_con_control(app, confirmar)
+
+
+@mcp.tool()
+def app_dentro_leer(app: str, max_caracteres: int = 3000) -> dict:
+    """Lee el texto de la interfaz de una app con control profundo activo."""
+    from lay_core import inspector
+
+    return inspector.dentro_leer(app, max_caracteres)
+
+
+@mcp.tool()
+def app_dentro_click(app: str, objetivo: str) -> dict:
+    """Hace clic en un botón/enlace/texto DENTRO de una app con control profundo activo."""
+    from lay_core import inspector
+
+    return inspector.dentro_click(app, objetivo)
+
+
+@mcp.tool()
+def app_dentro_escribir(app: str, campo: str, texto: str) -> dict:
+    """Escribe en un campo (buscador, mensaje…) DENTRO de una app con control profundo activo. No envía."""
+    from lay_core import inspector
+
+    return inspector.dentro_escribir(app, campo, texto)
+
+
+@mcp.tool()
+def conversa_ensenar(pregunta: str, respuesta: str) -> dict:
+    """Le enseña a LAY qué responder ante una pregunta ("cuando te pregunte X, responde Y").
+    LAY Conversa la usa al instante, sin ningún modelo. Admite {usuario}, {hora}, {fecha}, {dia}."""
+    from lay_core.nucleo import conversa
+
+    return conversa.ensenar(pregunta, respuesta)
+
+
+@mcp.tool()
+def conversa_olvidar(pregunta: str) -> dict:
+    """Olvida una respuesta aprendida o enseñada (cuando LAY respondió mal)."""
+    from lay_core.nucleo import conversa
+
+    return conversa.olvidar(pregunta)
+
+
+@mcp.tool()
+def mi_ia_estado() -> dict:
+    """Estado de la IA propia de LAY: modo (propio/híbrido), respuestas que sabe, frases aprendidas y su modelo LAY-LM."""
+    from lay_core import entrenamiento
+    from lay_core.config import CONFIG
+    from lay_core.nucleo import aprendizaje, conversa
+
+    return {
+        "modo": CONFIG.ia.get("modo", "hibrido"),
+        "conversa": conversa.estado(),
+        "nucleo": aprendizaje.estado(),
+        "lm": entrenamiento.estado(),
+    }
+
+
+@mcp.tool()
+def mi_ia_exportar_entrenamiento(base: str = "0.5b") -> dict:
+    """Prepara los datos y el cuaderno de Google Colab para entrenar el modelo propio de Robert (LAY-LM).
+    base: 0.5b (liviano, ~400 MB) o 1.5b (más listo, ~1 GB). Deja todo en Documentos/LAY_entrenamiento."""
+    from lay_core import entrenamiento
+
+    return entrenamiento.exportar(base)
+
+
+@mcp.tool()
+def lay_consumo() -> dict:
+    """Cuánta RAM usa LAY ahora (sus procesos, el HUD y la IA local) y la RAM libre de la PC."""
+    from lay_core.config import modo_ligero
+
+    return {**sistema.consumo_lay(), "modo_ligero": modo_ligero()}
+
+
+@mcp.tool()
 def diagnostico_ejecutar() -> dict:
     """Prueba todas las funciones de LAY (manos, cámara, voz, navegador, apps, IA) y muestra qué falla."""
     import threading

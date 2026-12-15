@@ -69,6 +69,8 @@ class LayConfig:
     # Repo de donde salen las versiones nuevas: el que compiló este exe (lo escribe GitHub Actions
     # en config/repo.txt), así una copia publicada en otra cuenta se actualiza desde SU repo.
     actualizaciones: dict = field(default_factory=lambda: {"repo": _repo_de_origen()})
+    # Modo ligero: None = automático (se activa con 8 GB de RAM o menos), True/False = forzado
+    rendimiento: dict = field(default_factory=lambda: {"ligero": None})
     # "propio": abre en TU Brave/Chrome de siempre (tus cuentas y pestañas).
     # "lay": perfil aparte que LAY puede leer y clicar por dentro (control total).
     navegador_perfil: str = "propio"
@@ -137,3 +139,18 @@ def guardar(cambios: dict) -> LayConfig:
 
 HUB_URL = f"http://{CONFIG.hub_host}:{CONFIG.hub_port}"
 HUB_TOKEN = os.getenv("LAY_HUB_TOKEN", "")
+
+
+def ram_total_gb() -> float:
+    try:
+        import psutil
+
+        return psutil.virtual_memory().total / 2**30
+    except Exception:  # noqa: BLE001
+        return 16.0
+
+
+def modo_ligero() -> bool:
+    """¿Ahorrar RAM/GPU? Automático en PCs de 8 GB o menos, salvo que Robert lo fuerce en Configuración."""
+    forzado = (CONFIG.rendimiento or {}).get("ligero")
+    return bool(forzado) if forzado is not None else ram_total_gb() <= 8.5

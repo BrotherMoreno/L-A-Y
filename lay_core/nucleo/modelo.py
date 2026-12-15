@@ -138,6 +138,18 @@ class Modelo:
         return m
 
 
+def vectorizar_disperso(textos: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Formato CSR (indptr, índices, valores): cada frase guarda solo sus ~60 rasgos presentes.
+    Con 10 mil frases pesa ~7 MB en vez de 330 MB de la matriz densa (importante con 8 GB de RAM)."""
+    indptr, indices, valores = [0], [], []
+    for t in textos:
+        c = caracteristicas(t)
+        indices.extend(c.keys())
+        valores.extend(c.values())
+        indptr.append(len(indices))
+    return np.array(indptr, dtype=np.int64), np.array(indices, dtype=np.int32), np.array(valores, dtype=np.float32)
+
+
 def entrenar(
     datos: list[tuple[str, str]],
     epocas: int = 40,
@@ -145,11 +157,16 @@ def entrenar(
     l2: float = 1e-5,
     lote: int = 256,
     semilla: int = 3,
+    pesos: list[float] | None = None,
 ) -> Modelo:
+    """Regresión logística multiclase con Adam sobre rasgos dispersos. `pesos` (opcional) da más
+    importancia a ciertas frases, p. ej. las que Robert enseñó."""
     etiquetas = sorted({y for _, y in datos})
     idx = {e: i for i, e in enumerate(etiquetas)}
-    X = vectorizar([t for t, _ in datos])
+    indptr, ind, val = vectorizar_disperso([t for t, _ in datos])
     y = np.array([idx[e] for _, e in datos])
+    w_ej = np.asarray(pesos if pesos is not None else np.ones(len(y)), dtype=np.float32)
+    largos = np.diff(indptr)
     K = len(etiquetas)
     rng = np.random.default_rng(semilla)
     W = np.zeros((DIM, K), dtype=np.float32)
@@ -160,14 +177,20 @@ def entrenar(
         orden = rng.permutation(len(y))
         for i in range(0, len(y), lote):
             sel = orden[i : i + lote]
-            xb, yb = X[sel], y[sel]
+            n = len(sel)
+            # filas del lote en formato disperso
+            fila = np.repeat(np.arange(n), largos[sel])
+            pos = np.concatenate([np.arange(indptr[j], indptr[j + 1]) for j in sel])
+            xb = np.zeros((n, DIM), dtype=np.float32)  # solo el lote en denso: 256 x 8192 = 8 MB
+            xb[fila, ind[pos]] = val[pos]  # índices únicos por frase (caracteristicas() es un dict)
             z = xb @ W + b
             z -= z.max(axis=1, keepdims=True)
-            p = np.exp(z)
-            p /= p.sum(axis=1, keepdims=True)
-            p[np.arange(len(yb)), yb] -= 1  # gradiente de la entropía cruzada
-            gW = xb.T @ p / len(yb) + l2 * W
-            gb = p.mean(axis=0)
+            pr = np.exp(z)
+            pr /= pr.sum(axis=1, keepdims=True)
+            pr[np.arange(n), y[sel]] -= 1  # gradiente de la entropía cruzada
+            pr *= (w_ej[sel] / w_ej[sel].mean())[:, None]
+            gW = xb.T @ pr / n + l2 * W
+            gb = pr.mean(axis=0)
             paso += 1
             for g, m, v, w in ((gW, mW, vW, W), (gb, mb, vb, b)):
                 m *= 0.9
