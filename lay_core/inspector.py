@@ -204,6 +204,7 @@ def ruta_de_appid(appid: str) -> str | None:
                 os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32") if var == "SYSTEM32" else ""
             )
             appid = base + appid[len(guid) :]
+    appid = os.path.normpath(appid)  # en Windows deja todas las barras como '\\'
     return appid if Path(appid).is_file() else None
 
 
