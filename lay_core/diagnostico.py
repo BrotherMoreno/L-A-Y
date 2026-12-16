@@ -183,8 +183,9 @@ def p_apps() -> str:
 
     apps = windows.apps_instaladas()
     if not apps:
-        raise RuntimeError("Get-StartApps no devolvió apps")
-    return f"{len(apps)} apps instaladas detectadas (p. ej. {apps[0]['nombre']})"
+        raise RuntimeError("Ni Get-StartApps ni el menú Inicio devolvieron apps")
+    fuente = "menú Inicio (Get-StartApps no respondió)" if apps[0].get("ruta") else "Get-StartApps"
+    return f"{len(apps)} apps instaladas detectadas vía {fuente} (p. ej. {apps[0]['nombre']})"
 
 
 def p_volumen() -> str:
@@ -272,7 +273,7 @@ PRUEBAS: list[tuple[str, str, Callable[[], str], float, bool]] = [
     ("web", "Búsqueda en internet", p_web, 30, True),
     ("navegador", "Control del navegador", p_navegador, 90, True),
     ("windows_ui", "Control de apps de Windows", p_windows_ui, 45, True),
-    ("apps", "Apps instaladas", p_apps, 30, True),
+    ("apps", "Apps instaladas", p_apps, 75, True),
     ("musica", "Poner canciones (Spotify/YouTube)", p_musica, 40, True),
     ("ventana_activa", "Clic en la app que tienes al frente", p_ventana_activa, 30, True),
     ("permisos", "Restricciones de Windows", p_permisos, 30, True),

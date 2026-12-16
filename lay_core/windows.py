@@ -213,22 +213,52 @@ def leer_texto(ventana: str, max_caracteres: int = 5000) -> dict:
 _apps: dict = {"t": 0.0, "lista": []}
 
 
+FILTRO_APPS = re.compile(r"uninstall|desinstalar|readme|léame|help", re.I)
+
+
+def _apps_menu_inicio() -> list[dict]:
+    """Respaldo sin PowerShell: los accesos directos (.lnk) del menú Inicio, de todos y del usuario."""
+    import os
+    from pathlib import Path
+
+    carpetas = [
+        Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "Microsoft/Windows/Start Menu/Programs",
+        Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs",
+    ]
+    vistas: dict[str, dict] = {}
+    for c in carpetas:
+        if not c.is_dir():
+            continue
+        for lnk in c.rglob("*.lnk"):
+            if not FILTRO_APPS.search(lnk.stem):
+                vistas.setdefault(lnk.stem.lower(), {"nombre": lnk.stem, "id": "", "ruta": str(lnk)})
+    return sorted(vistas.values(), key=lambda a: a["nombre"].lower())
+
+
 def apps_instaladas() -> list[dict]:
-    """Todas las apps del menú Inicio (clásicas y de la Tienda), sin configurar nada."""
+    """Todas las apps del menú Inicio (clásicas y de la Tienda), sin configurar nada.
+
+    Get-StartApps puede tardar mucho en un Windows recién encendido: si no responde a tiempo,
+    se usan los accesos directos del menú Inicio y se reintenta en un minuto.
+    """
     if time.time() - _apps["t"] < 600 and _apps["lista"]:
         return _apps["lista"]
-    salida = _ps("Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress")
     try:
+        salida = _ps("Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress", timeout=45)
         datos = json.loads(salida or "[]")
-    except json.JSONDecodeError:
+    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
         datos = []
     lista = [
         {"nombre": d["Name"], "id": d["AppID"]}
         for d in (datos if isinstance(datos, list) else [datos])
-        if d.get("Name") and not re.search(r"uninstall|desinstalar|readme|léame|help", d["Name"], re.I)
+        if isinstance(d, dict) and d.get("Name") and d.get("AppID") and not FILTRO_APPS.search(d["Name"])
     ]
-    _apps.update(t=time.time(), lista=lista)
-    return lista
+    if lista:
+        _apps.update(t=time.time(), lista=lista)
+        return lista
+    respaldo = _apps_menu_inicio()
+    _apps.update(t=time.time() - 540, lista=respaldo)  # caché corta: pronto se vuelve a probar Get-StartApps
+    return respaldo
 
 
 def buscar_app(nombre: str, apps: list[dict] | None = None) -> dict | None:
@@ -246,7 +276,12 @@ def abrir_app(nombre: str) -> dict:
             if difflib.SequenceMatcher(None, nombre.lower(), a["nombre"].lower()).ratio() > 0.4
         ][:5]
         return {"error": f"No encontré la app '{nombre}'.", "parecidas": parecidas}
-    subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app['id']}"], creationflags=SIN_VENTANA)
+    if app.get("ruta"):  # acceso directo del menú Inicio (respaldo)
+        import os
+
+        os.startfile(app["ruta"])  # noqa: S606 - ruta sacada del menú Inicio, no de texto externo
+    else:
+        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app['id']}"], creationflags=SIN_VENTANA)
     return {"ok": True, "abierta": app["nombre"]}
 
 
