@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements.txt
       - name: Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Versión
@@ -31,6 +32,30 @@ jobs:
       - name: Repo de actualizaciones (el que compila este exe)
         shell: pwsh
         run: Set-Content -Path config/repo.txt -Value "${{ github.repository }}" -NoNewline
+      - name: Ajustar dependencias (mediapipe 0.10.14 ya no está en PyPI)
+        shell: pwsh
+        run: |
+          # 0.10.21 sigue trayendo mp.solutions.hands y tiene wheel para Python 3.11 + numpy 1.26.
+          # Trae opencv-contrib-python: se quita opencv-python para que no se pisen los dos cv2.
+          $req = Get-Content requirements.txt -Raw
+          $req = $req -replace '(?m)^mediapipe==0\.10\.14\b', 'mediapipe==0.10.21'
+          $req = $req -replace '(?m)^opencv-python>=', 'opencv-contrib-python>='
+          Set-Content requirements.txt $req -NoNewline
+          # jax/sentencepiece solo los usa mediapipe.tasks.genai (LLMs): fuera del exe, pesan cientos de MB
+          $spec = Get-Content packaging/lay.spec -Raw
+          if ($spec -notmatch '"jax"') {
+            $spec = $spec -replace 'excludes=\["pytest", "IPython"\]', 'excludes=["pytest", "IPython", "jax", "jaxlib", "sentencepiece", "mediapipe.tasks.python.genai"]'
+            Set-Content packaging/lay.spec $spec -NoNewline
+          }
+          Select-String -Path requirements.txt -Pattern '^(mediapipe|opencv|numpy)'
+          Select-String -Path packaging/lay.spec -Pattern 'excludes='
+      - name: Instalar dependencias
+        shell: pwsh
+        run: |
+          py -3.11 -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller==6.11.1 pytest
+          if ($LASTEXITCODE -ne 0) { throw "pip no pudo instalar las dependencias (mira la línea ERROR de arriba)." }
       - name: Build
         shell: pwsh
         run: ./build_exe.ps1 -Version ${{ steps.ver.outputs.version }}
