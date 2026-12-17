@@ -112,12 +112,33 @@ def herramientas_openai(tools: list[dict]) -> list[dict]:
     ]
 
 
-LLAMADA_EN_TEXTO = re.compile(r"^\s*(<tool_call>|```(json)?\s*\{|\{\s*\"(name|function)\")", re.I)
+LLAMADA_EN_TEXTO = re.compile(r"^\s*(<tool_call>|<function=|```(json)?\s*\{|\{\s*\"(name|function)\")", re.I)
+# Formato que escriben algunos modelos (Nemotron, Qwen chicos): <function=app_abrir><parameter=nombre>Spotify</parameter></function>
+_FUNCION_XML = re.compile(r"<function=([\w.-]+)>(.*?)(?:</function>|$)", re.S)
+_PARAMETRO_XML = re.compile(r"<parameter=([\w.-]+)>(.*?)</parameter>", re.S)
+
+
+def _valor_xml(v: str):
+    v = v.strip()
+    if v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    if re.fullmatch(r"-?\d+", v):
+        return int(v)
+    try:
+        return json.loads(v) if v[:1] in "[{" else v
+    except ValueError:
+        return v
 
 
 def llamadas_en_texto(texto: str) -> list[Llamada]:
     """Modelos locales chicos a veces ESCRIBEN la llamada como texto en vez de hacerla:
     <tool_call>{"name": "app_abrir", "arguments": {...}}</tool_call>, ```json {...}``` o {...} suelto."""
+    xml = _FUNCION_XML.findall(texto)
+    if xml:
+        return [
+            Llamada(f"texto_{i}", nombre, {k: _valor_xml(v) for k, v in _PARAMETRO_XML.findall(cuerpo)})
+            for i, (nombre, cuerpo) in enumerate(xml)
+        ]
     limpio = re.sub(r"</?tool_call>|```(?:json)?", " ", texto, flags=re.I)
     decod, salida, i = json.JSONDecoder(), [], 0
     while (j := limpio.find("{", i)) >= 0:

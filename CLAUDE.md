@@ -27,6 +27,7 @@ lay_core/        ÚNICA implementación de capacidades
   nucleo/conversa.py     LAY Conversa: charla propia por parecido, aprende de cada conversación
   entrenamiento.py LAY-LM: dataset + cuaderno Colab (Unsloth) + importar .gguf como "lay-propio"
   inspector.py   inspector de apps tipo REA: tecnología, protocolos, mapa UI, perfiles, control profundo CDP
+  afinado.py     ideas de OpenUltron: corrige lo oído, empujón si solo anuncia, guardia de bucles, secretos fuera de la nube, bitácora
   musica.py      Spotify (ID + URI + verificación + botón) y YouTube (primer video)
   conocimiento.py libros/documentos/fotos (RAG local BM25 + embeddings incrementales)
   personalidades.py tono de LAY (presets + propias con ejemplos); nunca cambia reglas

@@ -22,7 +22,7 @@ import time
 
 import httpx
 
-from lay_core import bus
+from lay_core import afinado, bus
 from lay_core.cerebro import Cerebro
 from lay_core.config import CONFIG, HUB_TOKEN, HUB_URL
 from loops import audio
@@ -242,6 +242,8 @@ class Conversacion:
                 estado("standby")
                 continue
             texto = transcribir(pcm)
+            if texto:
+                texto = afinado.corregir_oido(texto)
             if not texto:
                 estado("standby")
                 continue
@@ -276,6 +278,7 @@ class Conversacion:
                 texto = rec.recognize_google(a, language=CONFIG.idioma)
             except (sr.UnknownValueError, sr.RequestError):
                 continue
+            texto = afinado.corregir_oido(texto)
             comando = texto if time.monotonic() < abierto_hasta else quitar_wake(texto)
             if comando:
                 self.turno(comando)

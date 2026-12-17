@@ -220,6 +220,34 @@ def registrar(app: FastAPI, difundir) -> None:
 
         return gestos_propios.borrar(str(body.get("nombre", "")))
 
+    @app.get("/api/acciones")
+    async def acciones_api(limite: int = 50):
+        """Bitácora de lo que LAY hizo en el PC (ya sin claves ni códigos)."""
+        from lay_core import afinado
+
+        return {"acciones": afinado.acciones_recientes(max(1, min(limite, 500)))}
+
+    @app.get("/api/oido")
+    async def oido_api():
+        import json as _json
+
+        from lay_core import afinado
+
+        try:
+            propias = _json.loads(afinado.ARCHIVO_OIDO.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            propias = []
+        return {"propias": propias, "de_fabrica": len(afinado.OIDO_BASE)}
+
+    @app.post("/api/oido")
+    async def oido_ensenar(body: dict):
+        from lay_core import afinado
+
+        oye, quiso = str(body.get("oye", "")).strip(), str(body.get("quiso", "")).strip()
+        if not (2 <= len(oye) <= 40 and 2 <= len(quiso) <= 40):
+            return {"error": "Escribe lo que oye LAY y lo que quisiste decir (2 a 40 letras)."}
+        return afinado.ensenar_oido(oye, quiso)
+
     @app.get("/api/rendimiento")
     async def rendimiento_api():
         from lay_core import sistema

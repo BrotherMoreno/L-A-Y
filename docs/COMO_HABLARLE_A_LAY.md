@@ -120,6 +120,22 @@ Después, basta con decir "modo obra". Puedes encadenar hasta 8 órdenes con "y 
 - "qué sabes de tu IA" / "estado de mi IA" · "prepara mis datos de entrenamiento" (deja todo listo para Colab).
 - **Solo mi IA** (nada externo) o **Híbrido**: Configuración → 🧠 Mi IA. Guía completa: `docs/ENTRENAR_MI_IA.md`.
 
+
+## 10b. Si LAY te entiende mal una palabra
+
+Si al hablar LAY oye siempre mal un nombre (una obra, una app, una persona), enséñaselo una vez:
+
+- "LAY, cuando oigas **los portal**, quise decir **Los Portales**"
+- "LAY, cuando oigas **mapey**, quise decir **MAPEI**"
+
+Ya viene corrigiendo los más comunes: espotifai → Spotify, yutub → YouTube, revid → Revit, guasap → WhatsApp.
+
+Además, LAY ahora:
+- si dice "voy a abrir…" y no lo hace, se lo pide a sí mismo una vez y lo hace;
+- si se queda repitiendo la misma acción, se detiene y te explica qué falla;
+- tapa claves, códigos de verificación y tarjetas antes de mandarlos a una IA en internet;
+- guarda una bitácora de lo que hizo en tu PC (ábrela en el navegador: `http://127.0.0.1:8765/api/acciones`).
+
 ## 11. Aprender a usar cualquier app (inspector)
 
 - "inspecciona Spotify" · "aprende a usar Revit" · "analiza cómo funciona VS Code" · "qué tecnología usa Discord"

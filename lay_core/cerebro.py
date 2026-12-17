@@ -105,6 +105,9 @@ class Cerebro:
 
             registro.error(f"herramienta:{nombre}", exc, json.dumps(args, ensure_ascii=False, default=str)[:300])
             texto = json.dumps({"error": f"{type(exc).__name__}: {exc}"[:400]})
+        from lay_core import afinado
+
+        afinado.registrar_accion(nombre, args, texto)
         if "requiere_confirmacion" in texto:
             self.confirmacion_pendiente = True
             self.llamada_pendiente = (nombre, {k: v for k, v in args.items() if k != "confirmar"})
@@ -206,8 +209,16 @@ class Cerebro:
 
     def _ensenanza(self, texto: str) -> str | None:
         """'cuando te pregunte X, responde Y' -> LAY Conversa lo aprende al instante."""
+        from lay_core import afinado
         from lay_core.nucleo import conversa
 
+        m = afinado.ENSENAR_OIDO.match(texto)
+        if m:
+            afinado.ensenar_oido(m["oye"], m["quiso"])
+            respuesta = f"Entendido: cuando oiga «{m['oye'].strip()}», sabré que dijiste {m['quiso'].strip()}."
+            self._via = "afinado:oído"
+            self.historial.append({"rol": "asistente", "texto": respuesta})
+            return respuesta
         par = conversa.detectar_ensenanza(texto)
         if not par:
             return None
@@ -332,6 +343,9 @@ class Cerebro:
                 pass
             sistema += self._contexto_web(texto)
         tools = self._herramientas_para(texto, prov.nombre)
+        from lay_core import afinado
+
+        guardia, empujado = afinado.GuardiaBucle(), False
         for _ in range(perfil.max_iter):
             t = prov.turno(sistema, self.historial, tools, perfil.nivel, perfil.max_tokens, al_texto)
             self.historial.append(
@@ -343,6 +357,11 @@ class Cerebro:
                     "proveedor": prov.nombre,
                 }
             )
+            if not t.llamadas and tools and not empujado and prov.nombre != "nucleo" and afinado.solo_anuncia(t.texto):
+                # Dijo "voy a abrir Spotify" y no hizo nada: se le pide una vez que lo haga (idea de OpenUltron)
+                empujado = True
+                self.historial.append({"rol": "usuario", "texto": afinado.EMPUJON, "interno": True})
+                continue
             if not t.llamadas:
                 usó_herramientas = any(m.get("rol") == "herramienta" for m in self.historial[inicio_turno:])
                 if prov.nombre not in ("nucleo", "falso") and t.texto and not usó_herramientas:
@@ -354,15 +373,38 @@ class Cerebro:
                         pass
                 return t.texto
             for c in t.llamadas:
+                motivo = guardia.revisar(c.nombre, c.args)
                 if not any(x["name"] == c.nombre for x in tools):
                     resultado = json.dumps({"error": f"La herramienta '{c.nombre}' no existe aquí."})
+                elif motivo:
+                    resultado = afinado.bloqueo(motivo)
+                    bus.publicar("hud.aviso", texto="Corté un bucle de la IA")
                 else:
                     resultado = self._ejecutar(c.nombre, c.args)
                     if prov.nombre not in ("nucleo", "falso") and not self._aprendio:
                         self._aprender(texto, c.nombre, resultado)
+                if prov.nombre not in afinado.PROVEEDORES_LOCALES:
+                    resultado = afinado.redactar(resultado)  # claves/OTP/tarjetas no salen del PC
                 self.historial.append({"rol": "herramienta", "id": c.id, "nombre": c.nombre, "contenido": resultado})
         if router.escalar(perfil):
             raise _Escalar()
+        if prov.nombre not in ("nucleo", "falso"):
+            try:  # sin más rondas: una última respuesta SIN herramientas con lo que ya logró
+                self.historial.append(
+                    {
+                        "rol": "usuario",
+                        "texto": "Ya no quedan pasos. Dime en una o dos frases qué lograste y qué falta.",
+                        "interno": True,
+                    }
+                )
+                t = prov.turno(sistema, self.historial, [], perfil.nivel, perfil.max_tokens, al_texto)
+                if t.texto and not t.llamadas:
+                    self.historial.append(
+                        {"rol": "asistente", "texto": t.texto, "llamadas": [], "crudo": t.crudo, "proveedor": prov.nombre}
+                    )
+                    return t.texto
+            except Exception:  # noqa: BLE001
+                pass
         return "Me quedé a medias: la tarea tiene demasiados pasos. ¿La dividimos?"
 
 
